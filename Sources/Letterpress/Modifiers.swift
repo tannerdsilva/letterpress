@@ -233,6 +233,50 @@ public struct LineHeightModifier: MarkModifier {
 	}
 }
 
+/// sets the letter spacing between glyphs, in points — emitted as the pdf
+/// `Tc` operator. a tracked run stays one contiguous string in the text
+/// layer, so the text extracts as authored rather than as per-glyph advances.
+/// zero is the identity: no `Tc`, no width change.
+public struct TrackingModifier: MarkModifier {
+	/// the letter spacing added between glyphs, in points.
+	public let tracking: Double
+
+	/// create a tracking modifier.
+	public init(tracking: Double) {
+		self.tracking = tracking
+	}
+
+	public func apply<Content: Mark>(content: Content, to renderer: inout Renderer) {
+		let saved = renderer.text
+		renderer.text.tracking = tracking
+		content.write(to: &renderer)
+		renderer.text = saved
+	}
+
+	public func sizeThatFits<Content: Mark>(
+		content: Content, proposal: ProposedSize, in context: inout MeasureContext
+	) -> Size {
+		let saved = context.text
+		context.text.tracking = tracking
+		let result = content.sizeThatFits(proposal, in: &context)
+		context.text = saved
+		return result
+	}
+
+	/// split under this modifier's tracking, and re-apply it to both pieces.
+	public func split<Content: Mark>(content: Content, available: Double, width: Double, in context: inout MeasureContext) -> (fits: AnyMark, runover: AnyMark)? {
+		let saved = context.text
+		context.text.tracking = tracking
+		let pieces = content.split(available: available, width: width, in: &context)
+		context.text = saved
+		guard let pieces else { return nil }
+		return (
+			AnyMark(ModifiedMark(content: pieces.fits, modifier: self)),
+			AnyMark(ModifiedMark(content: pieces.runover, modifier: self))
+		)
+	}
+}
+
 // MARK: - frame modifier
 
 /// constrains a mark into a box by min/ideal/max bounds and aligns the
@@ -422,6 +466,12 @@ extension Mark {
 	/// set the line-height as a multiple of the font size.
 	public func lineHeight(_ factor: Double) -> ModifiedMark<Self, LineHeightModifier> {
 		ModifiedMark(content: self, modifier: LineHeightModifier(factor: factor))
+	}
+
+	/// set the letter spacing between glyphs, in points — emitted as the pdf
+	/// `Tc` operator. zero is the identity.
+	public func tracking(_ tracking: Double) -> ModifiedMark<Self, TrackingModifier> {
+		ModifiedMark(content: self, modifier: TrackingModifier(tracking: tracking))
 	}
 
 	/// constrain the mark into a box and align content inside it; see

@@ -37,10 +37,10 @@ the galley measures the body at the column width, packs it into the content
 box, and materialises one physical page per bucket. a document of any length
 therefore needs no manual page breaks.
 
-long blocks are continued rather than clipped. `RichText` splits between laid
-lines, a `CodeBlock` between source lines, a `Quote` by handing its body through
-to the same split, and a list between its items — an item is one row, so a list
-is never divided mid-item. text breaks honour widow and orphan minima, and
+long blocks are continued rather than clipped. `RichParagraph` splits between
+laid lines, a `CodeBlock` between source lines, a `Quote` by handing its body
+through to the same split, and a list between its items — an item is one row, so
+a list is never divided mid-item. text breaks honour widow and orphan minima, and
 headings are composed with `.keepWithNext()` so one is never stranded alone at
 the foot of a page.
 

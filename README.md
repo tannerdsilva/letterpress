@@ -62,7 +62,16 @@ has Foundation can use `Data(bytes)` and `write(to:)`.
 | wraps a mark's emission | `MarkModifier` — balanced `q`/`Q` scopes |
 | mark + modifier, types preserved | `ModifiedMark<Content, M>` |
 | composition | `MarkBuilder` / `PageBuilder` result builders |
-| auto-layout | `HStack` / `VStack` / `ZStack` — measured flex, `Spacer` distributes leftover |
+| auto layout | `HStack` / `VStack` / `ZStack` — measured flex, `Spacer` distributes leftover, `Space` holds a fixed vertical gap, `KeepTogether` keeps a column unsplit |
+| a gap in a galley | `Space(height:)` — a fixed vertical extent that paints nothing, for vertical rhythm between arbitrary marks |
+| a column that never breaks | `KeepTogether` — lays children out as a column, moves whole to the next page, overflows visibly and is reported through `PaginationWarning` when it cannot fit even on an empty page |
+| mixed-style runs | `RichParagraph` — `InlineRun`s under a `RichTextStyle`, wrapping at the proposed width and splitting across pages by line |
+| one rich run | `InlineRun` — text plus `InlineTraits` (`.bold`, `.italic`, `.code`, `.strikethrough`) and an optional url |
+| the look of rich runs | `RichTextStyle` — size, line height, six faces, body/code/link colours, tracking, justification, long-word break |
+| a table | `Table` — weighted columns, rich cells, a header row repeated on every split piece, one column geometry shared by every piece |
+| one column of a table | `TableColumn` — label, alignment, relative weight |
+| one cell of a table | `TableCell` — `[InlineRun]`, the inline model reused per cell |
+| the look of a table | `TableStyle` — size, padding, line height, faces, colours, header fill, rules |
 | a proposal | `ProposedSize` — `nil` on an axis means "use your ideal size" |
 | a body broken into pages | `Galley` — a paginated vertical stack, one logical body → N physical pages |
 | a page | `PDFPage(size: PageSize)` |
@@ -119,6 +128,11 @@ HStack(alignment: .center) {
   block longer than a page flows on rather than being clipped. spacing never
   leaks across a break, each physical page is an ordinary `PDFPage` (same
   objects, resources, determinism), and widow/orphan minima are honoured
+- `KeepTogether` (and `VStack.keepTogether()`) lays children out as a column
+  that refuses to split: it moves whole to the next page when it does not fit,
+  and — like any other atomic mark — overflows visibly and is reported through
+  `PaginationWarning` when it cannot fit even on an empty page. it is drawn,
+  never dropped
 - a child that *cannot* break — a lone `Text` line, a full-bleed `Rect`, a
   single list item taller than the column — takes its own page when that
   helps and otherwise overflows visibly; it is drawn, never dropped, and
@@ -156,6 +170,9 @@ HStack(alignment: .center) {
   the cp1252 punctuation slots travel as three-digit octal escapes, typographic
   punctuation (`"`, `'`, `—`, `–`, `…`, `€`, `™`, ...) is mapped to its cp1252
   slot, and every font dict declares `/Encoding /WinAnsiEncoding`
+- `.tracking(_:)` sets the pdf `Tc` letter-spacing operator, so a tracked run
+  stays one contiguous string in the text layer and extracts as authored;
+  tracking zero is the identity — no `Tc`, no width change
 - paint composition: `.fill(...).stroke(...)` paints both — a paint ends with a
   path-consuming operator (`f`/`S`) and pdf has no paint that leaves the path
   intact, so the outer paint restates the geometry through `PathMark`
@@ -256,9 +273,11 @@ own bytes.
   through `pdftotext`
 - no images, no flate compression, no links/form fields
 - text is measured from the afm advance widths of the face *and the byte* each
-  scalar is actually written as (no kerning) — the single exception is `€`,
-  which the urw afms do not carry and which is therefore measured as `?`;
-  line position uses an 0.8em baseline approximation
+  scalar is actually written as (no kerning) — `Text.tracking(_:)` is supported,
+  emitted as the pdf `Tc` operator so a tracked run stays a single contiguous
+  string and extracts as authored; kerning (pair-wise spacing) is not, and the
+  single exception is `€`, which the urw afms do not carry and which is
+  therefore measured as `?`; line position uses an 0.8em baseline approximation
 - an *unbreakable* mark taller than the content box still overflows. it is
   drawn, never dropped, and reported through `PaginationWarning` (the CLI
   prints it and exits non-zero), so the outcome is visible rather than a

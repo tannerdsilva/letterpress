@@ -81,7 +81,7 @@ path cannot be painted — `Text("x").fill(.red)` does not compile.
 - ``PageBuilder``
 
 ### Marks
-
+|
 - ``Mark``
 - ``Text``
 - ``Paragraph``
@@ -89,20 +89,34 @@ path cannot be painted — `Text("x").fill(.red)` does not compile.
 - ``Ellipse``
 - ``Line``
 - ``Polygon``
+- ``Space``
+- ``InlineTraits``
+- ``InlineRun``
+- ``RichParagraph``
+- ``RichTextStyle``
 
 ### Containers and layout
-
+|
 - ``VStack``
 - ``HStack``
 - ``ZStack``
 - ``Spacer``
 - ``FlexibleMark``
+- ``KeepTogether``
 - ``FrameModifier``
 - ``ProposedSize``
 - ``Point``
 - ``Size``
 - ``VerticalAlignment``
 - ``TextAlignment``
+
+### Tables
+|
+- ``Table``
+- ``TableColumn``
+- ``TableCell``
+- ``TableStyle``
+- ``ColumnAlignment``
 
 ### Pagination and break control
 
@@ -124,6 +138,7 @@ path cannot be painted — `Text("x").fill(.red)` does not compile.
 - ``FontModifier``
 - ``LineHeightModifier``
 - ``PositionModifier``
+- ``TrackingModifier``
 - ``PathTransparentModifier``
 
 ### Paths

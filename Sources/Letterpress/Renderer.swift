@@ -103,6 +103,9 @@ public struct TextState: Sendable {
 	public var alignment: TextAlignment = .leading
 	/// the line advance as a multiple of `size`.
 	public var lineHeight: Double = 1.25
+	/// the letter spacing added between glyphs, in points — emitted as the pdf
+	/// `Tc` operator. zero is the identity: no `Tc`, no width change.
+	public var tracking: Double = 0
 
 	/// create default text state: Helvetica at 12pt.
 	public init() {}

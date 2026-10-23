@@ -14,14 +14,18 @@ internal func emitTextLines(
 	topY: Double,
 	alignment: TextAlignment,
 	lineHeight: Double,
+	tracking: Double,
 	renderer: inout Renderer
 ) {
 	let tag = renderer.useFont(font)
 	renderer.append("BT\n")
 	renderer.append("\(tag) \(PDFNumber(size)) Tf\n")
+	if tracking != 0 {
+		renderer.append("\(PDFNumber(tracking)) Tc\n")
+	}
 	let baselineOffset = size * 0.80
 	for (index, line) in lines.enumerated() {
-		let width = font.width(of: line, size: size)
+		let width = font.width(of: line, size: size, tracking: tracking)
 		let startX: Double
 		switch alignment {
 		case .leading: startX = x
@@ -34,6 +38,9 @@ internal func emitTextLines(
 		// places each line absolutely (no accumulation across lines).
 		renderer.append("1 0 0 1 \(PDFNumber(startX)) \(PDFNumber(baseline)) Tm\n")
 		renderer.append("(\(pdfEscape(line))) Tj\n")
+	}
+	if tracking != 0 {
+		renderer.append("0 Tc\n")
 	}
 	renderer.append("ET\n")
 }
@@ -126,13 +133,14 @@ struct LineRun: Mark {
 			topY: state.position.y,
 			alignment: state.alignment,
 			lineHeight: state.lineHeight,
+			tracking: state.tracking,
 			renderer: &renderer
 		)
 	}
 
 	func sizeThatFits(_ proposal: ProposedSize, in context: inout MeasureContext) -> Size {
 		let style = context.text
-		let width = lines.map { style.font.width(of: $0, size: style.size) }.max() ?? 0
+		let width = lines.map { style.font.width(of: $0, size: style.size, tracking: style.tracking) }.max() ?? 0
 		return Size(width: width, height: Double(lines.count) * style.size * style.lineHeight)
 	}
 
@@ -180,6 +188,7 @@ public struct Text: Mark {
 			topY: state.position.y,
 			alignment: state.alignment,
 			lineHeight: state.lineHeight,
+			tracking: state.tracking,
 			renderer: &renderer
 		)
 	}
@@ -187,7 +196,7 @@ public struct Text: Mark {
 	public func sizeThatFits(_ proposal: ProposedSize, in context: inout MeasureContext) -> Size {
 		let style = context.text
 		let lines = content.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-		let width = lines.map { style.font.width(of: $0, size: style.size) }.max() ?? 0
+		let width = lines.map { style.font.width(of: $0, size: style.size, tracking: style.tracking) }.max() ?? 0
 		let height = Double(lines.count) * style.size * style.lineHeight
 		return Size(width: width, height: height)
 	}
@@ -246,6 +255,7 @@ public struct Paragraph: Mark {
 			topY: state.position.y,
 			alignment: state.alignment,
 			lineHeight: state.lineHeight,
+			tracking: state.tracking,
 			renderer: &renderer
 		)
 	}
@@ -254,7 +264,7 @@ public struct Paragraph: Mark {
 		let style = context.text
 		let effectiveWidth = proposal.width ?? .greatestFiniteMagnitude
 		let lines = wrappedLines(content, frameWidth: effectiveWidth, font: style.font, size: style.size)
-		let width = lines.map { style.font.width(of: $0, size: style.size) }.max() ?? 0
+		let width = lines.map { style.font.width(of: $0, size: style.size, tracking: style.tracking) }.max() ?? 0
 		let height = Double(lines.count) * style.size * style.lineHeight
 		return Size(width: width, height: height)
 	}

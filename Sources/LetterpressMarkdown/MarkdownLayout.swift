@@ -233,28 +233,45 @@ struct BlockComposer {
 	}
 
 	private func table(_ table: Table) -> any Mark {
-		VStack(alignment: .leading, spacing: 0) {
-			TableMark(
-				header: table.header,
-				alignments: table.alignments,
-				rows: table.rows,
-				width: columnWidth,
-				bodySize: style.bodySize,
-				lineHeight: style.lineHeight,
-				typeface: style.typeface,
-				codeTypeface: style.codeTypeface,
-				textColor: style.textColor,
-				linkColor: style.linkColor,
-				codeColor: style.codeColor,
-				headerBackground: style.tableHeaderBackground,
-				borderColor: style.hairlineColor,
-				accentColor: style.accentColor,
-				padding: style.tableCellPadding
+		let columns = table.header.enumerated().map { index, cell in
+			let alignment: ColumnAlignment
+			switch index < table.alignments.count ? table.alignments[index] : .leading {
+			case .leading: alignment = .leading
+			case .center: alignment = .center
+			case .trailing: alignment = .trailing
+			}
+			return TableColumn(
+				label: cell.map(\.text).joined(),
+				alignment: alignment,
+				weight: 1
+			)
+		}
+		let tableStyle = TableStyle(
+			size: style.bodySize,
+			padding: style.tableCellPadding,
+			lineHeight: style.lineHeight,
+			regular: style.typeface.font(bold: false, italic: false),
+			bold: style.typeface.font(bold: true, italic: false),
+			mono: style.codeTypeface.font(bold: false, italic: false),
+			ink: style.textColor,
+			code: style.codeColor,
+			headerFill: style.tableHeaderBackground,
+			rule: style.hairlineColor,
+			headerRule: style.accentColor
+		)
+		return VStack(alignment: .leading, spacing: 0) {
+			Letterpress.Table(
+				columns: columns,
+				rows: [table.header] + table.rows,
+				style: tableStyle,
+				width: columnWidth
 			)
 			Gap(height: style.blockSpacing)
 		}
 	}
 
+	/// a wrapped paragraph of mixed-style runs, laid out under a core
+	/// `RichTextStyle` instead of the markdown theme's own fixed-width model.
 	private func text(
 		_ runs: [InlineRun],
 		size: Double,
@@ -263,23 +280,27 @@ struct BlockComposer {
 		typeface: MarkdownTypeface? = nil,
 		tracking: Double = 0,
 		justify: Bool = false
-	) -> RichText {
-		RichText(
-			runs: runs,
-			width: columnWidth,
+	) -> any Mark {
+		let face = typeface ?? style.typeface
+		let codeFace = style.codeTypeface
+		let textStyle = RichTextStyle(
 			size: size,
 			lineHeight: lineHeight,
-			typeface: typeface ?? style.typeface,
-			codeTypeface: style.codeTypeface,
+			regular: face.font(bold: false, italic: false),
+			bold: face.font(bold: true, italic: false),
+			italic: face.font(bold: false, italic: true),
+			boldItalic: face.font(bold: true, italic: true),
+			code: codeFace.font(bold: false, italic: false),
 			color: color,
 			linkColor: style.linkColor,
 			codeColor: style.codeColor,
 			tracking: tracking,
-			justify: justify
+			justify: justify,
+			justificationLimit: style.justificationLimit,
+			breaksLongWords: false
 		)
-	}
-
-	// MARK: containers
+						return RichParagraph(runs, width: columnWidth, style: textStyle)
+						}
 
 	private func list(items: [ListItem], ordered: Bool, start: Int) -> any Mark {
 		let markers = items.enumerated().map { index, _ in

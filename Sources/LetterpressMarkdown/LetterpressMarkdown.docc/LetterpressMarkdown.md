@@ -95,32 +95,49 @@ orphan fragment. a block whose longest line no size can hold — a fenced log of
 very long lines — keeps the full code size and wraps, because shrinking it
 further would cost legibility without removing the wrap.
 
-## Topics
-
+### Topics
+|
 ### Parsing
-
+|
 - ``MarkdownParser``
 - ``BasicMarkdownParser``
 
 ### The document model
-
+|
 - ``MarkdownDocument``
 - ``Block``
 - ``ListItem``
 - ``Table``
 - ``TableCell``
 - ``TableRow``
+
+### Inline model (now in `Letterpress`)
+|
 - ``InlineRun``
 - ``InlineTraits``
 
 ### Rendering
-
+|
 - ``MarkdownStyle``
 - ``MarkdownTypeface``
 - ``MarkdownDocument/pdfDocument(style:)``
 - ``MarkdownDocument/pagination(style:)``
 - ``MarkdownDocument/render(style:)``
 
-### Articles
+### Report primitives (live in `Letterpress`)
+|
+the markdown layer composes its blocks from these core marks; they are documented
+in the `Letterpress` catalog under `ReportPrimitives`.
 
+- `Table`
+- `TableColumn`
+- `TableCell`
+- `TableStyle`
+- `RichParagraph`
+- `RichTextStyle`
+- `Space`
+- `KeepTogether`
+
+### Articles
+|
 - <doc:MarkdownPipeline>

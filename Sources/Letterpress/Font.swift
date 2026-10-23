@@ -88,6 +88,17 @@ public struct Font: Sendable, Hashable {
 		}
 		return Double(units) * size / 1000
 	}
+
+	/// the width of `string` at `size` points with `tracking` letter spacing,
+	/// in points.
+	///
+	/// the base advance plus `tracking` for every gap between glyphs —
+	/// `tracking * Double(max(string.count - 1, 0))`. a single glyph and an
+	/// empty string add no gap, so tracking only widens multi-glyph runs.
+	public func width(of string: String, size: Double, tracking: Double) -> Double {
+		width(of: string, size: size)
+			+ tracking * Double(max(string.count - 1, 0))
+	}
 }
 
 // MARK: - FontMetrics
